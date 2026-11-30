@@ -189,6 +189,7 @@ try { if (sessionStorage.getItem("si-hub-token") || localStorage.getItem("si-hub
   const R = window.RUBRIC || {};
   const TASKS = [["w10", "10주차 과제"], ["w11", "11주차 과제"], ["plan", "기말 기획서"], ["final", "기말과제"]];
   const KEY_LOCAL = "si-hub-v2-judgement", KEY_TOKEN = "si-hub-token";
+  const BOOT = Date.now().toString(36);   // 이 화면을 연 시각. 같은 곳에 올려 둔 사본을 새로 받을 때 씁니다.
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pad = n => String(n).padStart(2, "0");
@@ -356,8 +357,13 @@ try { if (sessionStorage.getItem("si-hub-token") || localStorage.getItem("si-hub
     if (sstat === "closed") { stage.innerHTML = `<div class="msg"><b>로그인 없이 열리지 않는 주소입니다</b><span>${esc(why)}</span><span>로그인 없이 열리는 주소로 다시 받아야 합니다.</span></div>`; return; }
     if (sstat === "link") { stage.innerHTML = `<div class="msg"><b>이 주소는 허브 화면 안에 넣을 수 없습니다</b><span>${esc(why)}</span><a class="btn primary" href="${esc(currentUrl())}" target="_blank" rel="noopener" style="justify-self:center">새 탭으로 열기</a></div>`; return; }
     // 이 허브와 같은 곳에 올려 둔 사본은 허브의 로그인 정보에 닿지 못하게 따로 떼어서 엽니다.
-    let mine = false; try { mine = new URL(currentUrl(), location.href).origin === location.origin; } catch (e) {}
-    stage.innerHTML = `<iframe title="${esc(who(s))} 결과물" src="${esc(currentUrl())}"${mine ? ' sandbox="allow-scripts allow-forms allow-pointer-lock allow-popups"' : ""} allow="camera; microphone; fullscreen" referrerpolicy="no-referrer"></iframe>`;
+    let mine = false, src = currentUrl();
+    try {
+      const U = new URL(src, location.href); mine = U.origin === location.origin;
+      // 사본을 고쳐 올린 뒤에도 브라우저가 예전 파일을 10분쯤 붙들고 있어서, 허브를 연 시각을 주소 뒤에 붙여 새로 받게 합니다.
+      if (mine) { U.searchParams.set("v", BOOT); src = U.href; }
+    } catch (e) {}
+    stage.innerHTML = `<iframe title="${esc(who(s))} 결과물" src="${esc(src)}"${mine ? ' sandbox="allow-scripts allow-forms allow-pointer-lock allow-popups"' : ""} allow="camera; microphone; fullscreen" referrerpolicy="no-referrer"></iframe>`;
     fit();
   }
   function fit() {
